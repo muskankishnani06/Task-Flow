@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+/* --------------------------------------------------------------------------
+   TaskFlow design tokens
+   Olive green, white, and light grey with warm neutral text.
+   -------------------------------------------------------------------------- */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+
+  --color-primary: #657153;
+  --color-primary-dark: #4f5b40;
+  --color-primary-light: #879477;
+  --color-primary-soft: #eef1e9;
+
+  --color-surface: #f7f8f5;
+  --color-ink: #252b22;
+  --color-muted: #8b9186;
+  --color-muted-dark: #697064;
+  --color-line: #e5e8e0;
+
+  --color-danger: #dc5555;
+  --color-danger-dark: #b84343;
+  --color-danger-soft: #fceeed;
+
+  --shadow-card: 0 18px 45px -30px rgba(37, 43, 34, 0.35),
+    0 2px 8px rgba(37, 43, 34, 0.04);
+  --shadow-float: 0 26px 60px -28px rgba(37, 43, 34, 0.38),
+    0 8px 20px -12px rgba(37, 43, 34, 0.12);
+  --shadow-sidebar: 10px 0 40px -30px rgba(37, 43, 34, 0.25);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply min-h-screen bg-surface font-sans text-ink antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: rgba(101, 113, 83, 0.22);
+    color: #252b22;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.55;
+  }
+}
+
+@layer components {
+  /* Buttons --------------------------------------------------------------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm leading-5 font-semibold transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-white shadow-sm hover:bg-primary-dark active:scale-[0.99];
+  }
+
+  .btn-secondary {
+    @apply border border-line bg-white text-ink hover:border-primary/30 hover:bg-primary-soft/60;
+  }
+
+  .btn-ghost {
+    @apply text-muted-dark hover:bg-primary-soft/70 hover:text-primary-dark;
+  }
+
+  .btn-danger {
+    @apply bg-[#c94a4a] text-white shadow-sm hover:bg-[#b43f3f] active:scale-[0.99];
+  }
+
+  .btn-danger-soft {
+    @apply bg-danger-soft text-danger-dark hover:bg-[#f8dddb];
+  }
+
+  .icon-btn {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-dark transition hover:bg-surface hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Forms ----------------------------------------------------------------- */
+  .form-label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink transition duration-200 placeholder:text-muted focus:border-primary-light focus:ring-4 focus:ring-primary/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted;
+  }
+
+  .input-error {
+    @apply border-danger focus:border-danger focus:ring-danger/10;
+  }
+
+  .form-error {
+    @apply mt-1.5 block text-xs leading-5 font-medium text-danger-dark;
+  }
+
+  .form-hint {
+    @apply mt-1.5 block text-xs leading-5 text-muted-dark;
+  }
+
+  /* Surfaces and typography ---------------------------------------------- */
+  .card-surface {
+    @apply rounded-2xl border border-line bg-white shadow-card;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-bold tracking-[0.18em] text-primary uppercase;
+  }
+
+  .page-title {
+    @apply text-2xl font-extrabold tracking-tight text-ink sm:text-[28px];
+  }
+
+  .page-subtitle {
+    @apply mt-1.5 max-w-2xl text-sm leading-6 text-muted-dark;
+  }
+
+  /* Badges ---------------------------------------------------------------- */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] leading-none font-bold whitespace-nowrap ring-1 ring-inset;
+  }
+
+  .badge-todo {
+    @apply bg-[#eef0ea] text-[#5d6459] ring-[#dde1d6];
+  }
+
+  .badge-progress {
+    @apply bg-[#edf2f5] text-[#48677b] ring-[#d5e1e9];
+  }
+
+  .badge-completed {
+    @apply bg-[#eaf0e3] text-[#4c6039] ring-[#d0dec3];
+  }
+
+  .badge-category {
+    @apply bg-surface text-muted-dark ring-line;
+  }
+
+  .badge-low {
+    @apply bg-[#edf2f5] text-[#48677b] ring-[#d5e1e9];
+  }
+
+  .badge-medium {
+    @apply bg-[#fbf1e2] text-[#8a5d23] ring-[#f0dfc2];
+  }
+
+  .badge-high {
+    @apply bg-[#fceceb] text-[#a13b3b] ring-[#f3d2d0];
+  }
+
+  /* Sidebar --------------------------------------------------------------- */
+  .sidebar-link {
+    @apply flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-muted-dark transition hover:bg-surface hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40;
+  }
+
+  .sidebar-link-active {
+    @apply bg-primary-soft text-primary-dark shadow-[inset_0_0_0_1px_rgba(101,113,83,0.10)] hover:bg-primary-soft hover:text-primary-dark;
+  }
+}
