@@ -1,1 +1,0 @@
-import{R as e,V as t}from"./index-BRqJ-8jW.js";var n=t(e(),1);function r(e){(0,n.useEffect)(()=>{document.title=e===`TaskFlow`?e:`${e} | TaskFlow`},[e])}export{r as t};

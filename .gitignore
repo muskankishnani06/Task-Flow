@@ -1,1 +1,29 @@
-node_modules
+# Dependencies
+node_modules/
+
+# Environment variables (never commit real secrets)
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/
+build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test and tooling output
+coverage/
+.vite/
+playwright-report/
+test-results/
+blob-report/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
