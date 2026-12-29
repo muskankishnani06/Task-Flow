@@ -351,7 +351,7 @@ If you preview the build separately, set `VITE_API_URL` to the full API URL (for
 Production configuration targets the intended stack while keeping the existing custom JWT auth:
 
 - **Frontend (React + Vite):** Firebase Hosting serving `client/dist` with SPA fallback (`firebase.json`, project `task-flow-94b62`, live at `https://task-flow-94b62.web.app`).
-- **Backend (Express API):** Render Web Service deployed from `render.yaml` (`rootDir: server`, `npm start`, health check `/api/health`). Set `MONGO_URI` and a generated `JWT_SECRET` in the Render dashboard; `NODE_ENV=production` enables `Secure; SameSite=None` cookies.
+- **Backend (Express API):** Render Web Service deployed from `render.yaml` (branch `main`, `rootDir: server`, build `npm install`, start `npm start`, health check `/api/health`). Set `MONGO_URI` and a generated `JWT_SECRET` in the Render dashboard; `NODE_ENV=production` enables `Secure; SameSite=None` cookies. If Render logs `Missing script: "start"`, its Root Directory is blank — set it to `server` in the service settings and redeploy; the repository root `package.json` only has Playwright scripts.
 - **Database:** MongoDB Atlas. Local `127.0.0.1` MongoDB is not reachable from Render.
 - **Frontend production URL:** Copy `client/.env.production.example` to `client/.env.production`, set `VITE_API_URL=https://<your-render-service>.onrender.com/api`, then run `npm run build` in `client/` and `firebase deploy --only hosting --project task-flow-94b62`.
 

@@ -25,7 +25,7 @@ Firebase Hosting is a static host. When the deployed frontend posts to `/api/aut
 
 | File | Purpose |
 | --- | --- |
-| `render.yaml` | Render Blueprint for the API: root directory `server`, build `npm ci --omit=dev`, start `npm start`, health check `/api/health`, non-secret env vars, `MONGO_URI` entered in the dashboard, generated `JWT_SECRET`. |
+| `render.yaml` | Render Blueprint for the API: branch `main`, root directory `server`, build `npm install`, start `npm start`, health check `/api/health`, non-secret env vars, `MONGO_URI` entered in the dashboard, generated `JWT_SECRET`. |
 | `firebase.json` | Serves `client/dist`, adds cache headers for `index.html` and hashed assets, and rewrites app routes to `/index.html`. |
 | `.firebaserc` / `.firebaserc.example` | Links this folder to Firebase project `task-flow-94b62` (example uses a placeholder). |
 | `client/.env.production.example` | Template for the production `VITE_API_URL` (your Render API URL plus `/api`). |
@@ -52,11 +52,26 @@ Firebase Hosting is a static host. When the deployed frontend posts to `/api/aut
 
 ## 4. Deploy the Backend on Render
 
-### Option A: Blueprint (recommended)
+### Why Render says `npm error Missing script: "start"`
+
+The repository root has its own `package.json`, but it only contains Playwright test scripts (`test:e2e`, etc.) and **no `start` script**. The API's `package.json` with `"start": "node server.js"` lives in `server/`. That error means Render is running `npm start` at the repository root instead of inside `server/` — almost always because the service's **Root Directory** is blank or `.`.
+
+If your service was created manually (or before `render.yaml` existed), it will not pick up `render.yaml` automatically. Fix it in the Render dashboard under **Settings -> Build & Deploy** using the settings in the table below, save, then use **Manual Deploy -> Clear build cache & deploy**. Alternatively, create a new Blueprint service from `render.yaml` as in Option A.
+
+| Setting | Required value |
+| --- | --- |
+| Branch | `main` |
+| Root Directory | `server` |
+| Runtime | Node |
+| Build Command | `npm install` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+
+### Option A: Blueprint (recommended for a new service)
 
 1. Commit and push this repository to GitHub (`https://github.com/muskankishnani06/Task-Flow.git`). Render deploys from GitHub, so local uncommitted changes are not visible to Render.
 2. In the [Render Dashboard](https://dashboard.render.com/), choose **New + -> Blueprint** and connect the TaskFlow repository.
-3. Render reads `render.yaml` and prompts for `MONGO_URI`. Paste the full Atlas connection string (including the database name and query string).
+3. Render reads `render.yaml` (branch `main`, `rootDir: server`, build `npm install`, start `npm start`, health check `/api/health`). It prompts for `MONGO_URI`; paste the full Atlas connection string (including the database name and query string).
 4. Create the service. Render generates `JWT_SECRET`, sets `NODE_ENV=production`, and assigns a URL such as `https://taskflow-api.onrender.com` (the exact URL is shown in the service dashboard; `taskflow-api` may receive a suffix if the name is taken).
 5. Open **Environment** on the service and confirm these values:
    - `NODE_ENV=production` (required for `Secure; SameSite=None` auth cookies)
@@ -72,17 +87,20 @@ Firebase Hosting is a static host. When the deployed frontend posts to `/api/aut
    ```
    Expected: `success = True` and `environment = production`. The Render logs should also show `MongoDB connected: <host>/<database>` and `TaskFlow API running at http://localhost:<port>`.
 
-### Option B: Manual Web Service
+### Option B: Manual Web Service (or fixing an existing service)
 
-If you prefer not to use the Blueprint: **New + -> Web Service**, connect the repository, and use:
+If you prefer not to use the Blueprint, or need to fix the service that is already failing: open the service in Render, go to **Settings -> Build & Deploy**, and set:
 
 | Setting | Value |
 | --- | --- |
+| Branch | `main` |
 | Root Directory | `server` |
 | Runtime | Node |
-| Build Command | `npm ci` |
+| Build Command | `npm install` |
 | Start Command | `npm start` |
 | Health Check Path | `/api/health` |
+
+Save the settings and run **Manual Deploy -> Clear build cache & deploy**. The build logs should show npm installing dependencies from `server/package.json` and the start log should include `TaskFlow API running at http://localhost:<PORT>`.
 
 Add the same environment variables listed in Option A (generate a `JWT_SECRET` locally with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` and paste it into Render).
 
@@ -130,6 +148,8 @@ If you use a custom domain, add it in **Firebase Console -> Build -> Hosting -> 
 
 ### Troubleshooting
 
+- **Render logs show `npm error Missing script: "start"`** The service is running npm in the repository root. Set **Root Directory** to `server` (and Branch `main`, Build `npm install`, Start `npm start`) in the Render dashboard, then redeploy. The root `package.json` intentionally has no `start` script.
+- **Render logs show `Missing required environment variable: MONGO_URI` or `JWT_SECRET`** Add both under the Render service's **Environment** tab; they are not stored in `render.yaml`.
 - **"The TaskFlow API is not reachable at the configured URL. The server returned a web page instead of API data."** The frontend is still calling `/api` on Firebase Hosting, or `VITE_API_URL` points at a host that returns HTML. Set `VITE_API_URL` to the Render URL ending in `/api`, rebuild, and redeploy Hosting.
 - **"Unable to reach the TaskFlow API..."** The Render service is down, sleeping, or the URL in `VITE_API_URL` is wrong. Open `/api/health` on the Render URL directly.
 - **Login works but refresh logs the user out** Usually the cookie was not stored: confirm `NODE_ENV=production` on Render, the site is HTTPS, and the response has `SameSite=None; Secure`.

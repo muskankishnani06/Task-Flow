@@ -1,14 +1,19 @@
 # Render Blueprint for the TaskFlow Express API.
+#
 # In Render: New + -> Blueprint -> connect this repository.
+# The API lives in server/, NOT the repository root. The root package.json only
+# contains Playwright test scripts and intentionally has no "start" script.
+#
 # Secrets are never stored here: MONGO_URI is entered in the Render dashboard,
-# and Render generates JWT_SECRET. Confirm CLIENT_URL if you use a custom domain.
+# and Render generates JWT_SECRET. Confirm CLIENT_URL if you add a custom domain.
 services:
   - type: web
     name: taskflow-api
     runtime: node
     plan: free
+    branch: main
     rootDir: server
-    buildCommand: npm ci --omit=dev
+    buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
