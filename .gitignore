@@ -5,10 +5,12 @@ node_modules/
 .env
 .env.local
 .env.*.local
+server/cloudrun.env.yaml
 
 # Build output
 dist/
 build/
+.firebase/
 
 # Logs
 logs/

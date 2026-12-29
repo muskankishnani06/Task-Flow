@@ -20,6 +20,7 @@ Every number, chart, badge, and list in the app is computed from your own tasks 
   - [Sample Data (Seed Script)](#sample-data-seed-script)
   - [Running the App](#running-the-app)
   - [Tests, Lint, Build, and E2E Tests](#tests-lint-build-and-e2e-tests)
+  - [Deployment (Firebase Hosting + Render + Atlas)](#deployment-firebase-hosting--render--atlas)
 - [API Reference](#api-reference)
 - [Folder Structure](#folder-structure)
 - [How It Works](#how-it-works)
@@ -225,6 +226,8 @@ Copy `client/.env.example` to `client/.env`. Both variables are optional.
 
 > **If port 5000 is already in use on your machine:** pick another port (for example `5050`) for `PORT` in `server/.env`, and set `VITE_API_PROXY_TARGET=http://localhost:5050` in `client/.env`. The proxy target is automatically picked up by `vite.config.js`; restart both dev servers after changing it. This is exactly how the app was verified locally in this workspace, where a different project was occupying port 5000. The example files keep `5000` as the default.
 
+For the production build, `client/.env.production` is not committed. Copy `client/.env.production.example` to `client/.env.production` and set `VITE_API_URL` to the deployed Render API URL (ending in `/api`). If the frontend calls `/api` on Firebase Hosting with no API behind it, the SPA fallback returns HTML; the client now detects that and shows an "API is not reachable at the configured URL" error instead of a misleading "response does not contain a user" message.
+
 #### Production cookie note
 
 In development the auth cookie is `httpOnly`, `SameSite=Lax`, and not `Secure`, which works over `http://localhost` with the Vite proxy. With `NODE_ENV=production`, the API sets `SameSite=None; Secure`, so the frontend and API must be served over **HTTPS** and `CLIENT_URL` must match the deployed frontend origin.
@@ -342,6 +345,19 @@ If you preview the build separately, set `VITE_API_URL` to the full API URL (for
   - `tasks.spec.js`: complete UI CRUD, form validation, status quick-updates, edit cancel/save, card and table views with persisted preference, delete cancel/confirm from list and details, search (including Escape clear), every filter, combined filters, sorting, URL deep links, browser back/forward, sidebar presets and active filter removal, and pagination (21 tasks over 3 pages, page ranges, disabled Previous/Next at bounds, numbered pages, reload persistence, filter resets to page 1, out-of-range page correction, invalid page fallback, deleting every task on the final page steps back and fills from page 2).
   - `profile.spec.js`: profile loading, read-only email, name validation/saving across the UI and after reload/login, password form validation, visibility toggle, wrong current password, successful password change, old password rejection and new password login.
   - `mobile.spec.js` (390 × 844): landing mobile menu open/close/navigate, authenticated drawer open/Escape/close button/navigation link auto-close, mobile task creation, zero horizontal overflow on key pages, and mobile pagination controls.
+
+### Deployment (Firebase Hosting + Render + Atlas)
+
+Production configuration targets the intended stack while keeping the existing custom JWT auth:
+
+- **Frontend (React + Vite):** Firebase Hosting serving `client/dist` with SPA fallback (`firebase.json`, project `task-flow-94b62`, live at `https://task-flow-94b62.web.app`).
+- **Backend (Express API):** Render Web Service deployed from `render.yaml` (`rootDir: server`, `npm start`, health check `/api/health`). Set `MONGO_URI` and a generated `JWT_SECRET` in the Render dashboard; `NODE_ENV=production` enables `Secure; SameSite=None` cookies.
+- **Database:** MongoDB Atlas. Local `127.0.0.1` MongoDB is not reachable from Render.
+- **Frontend production URL:** Copy `client/.env.production.example` to `client/.env.production`, set `VITE_API_URL=https://<your-render-service>.onrender.com/api`, then run `npm run build` in `client/` and `firebase deploy --only hosting --project task-flow-94b62`.
+
+The Firebase Hosting site currently serves only the frontend. Until the Render API is deployed and the frontend is rebuilt with its URL, `/api/*` on the Hosting domain returns `index.html` and registration fails. `firebase.json` therefore intentionally contains only the SPA fallback; Firebase Hosting cannot proxy to an external Render URL.
+
+See [docs/FIREBASE_DEPLOYMENT.md](docs/FIREBASE_DEPLOYMENT.md) for Atlas setup, Render Blueprint/manual steps, frontend build and Firebase deploy commands, verification, troubleshooting, and the security checklist. Optional container/Cloud Run files (`server/Dockerfile`, `server/.dockerignore`, `server/cloudrun.env.example.yaml`) are kept for a same-origin Hosting-rewrite alternative but are not used by the Render setup.
 
 ---
 
@@ -663,6 +679,7 @@ The following checks were run locally against the finished code (Node 24.21.0, n
 - **Seed data and demo credentials:** `demo@taskflow.local` / `DemoPass123` is a public local-only account created only when `npm run seed` (or the E2E wrapper) runs. It is not intended for production; change the seeded email/password via env overrides or do not run the seed in deployed environments.
 - **E2E environment:** the Playwright suite expects MongoDB on `127.0.0.1:27017`, free ports `5060` and `5174`, and Google Chrome installed unless `E2E_BROWSER_CHANNEL=bundled` is used after `npx playwright install chromium`. It uses and reseeds the separate `taskflow_e2e` database, which accumulates uniquely registered test users between runs; dropping that database is safe at any time.
 - **Stateless sessions:** logout clears the cookie, but an already-issued JWT is not tracked in a server-side denylist and remains valid until it expires. Changing a password keeps the current session valid by design (there is no refresh-token rotation or "log out everywhere" feature yet).
+- **Login/API startup troubleshooting:** if `/login` shows "Unable to reach the TaskFlow API", the frontend could not reach the backend. Start the API with `npm run dev` or `npm start` inside `server/`, and make sure `PORT` in `server/.env` matches `VITE_API_PROXY_TARGET` in `client/.env` (or `VITE_API_URL` in a built client). `npm start` in `server/` must remain `node server.js`; changing it to target a nested `server/` folder causes an `ENOENT` startup failure.
 - **No rate limiting or security headers middleware yet:** login and registration are validated but not rate-limited, and `helmet` is not installed. These are recommended before a public deployment.
 - **Production cookies require HTTPS:** with `NODE_ENV=production`, cookies are sent with `SameSite=None; Secure`, so both the client and API must be served over HTTPS and `CLIENT_URL` must be set to the frontend origin.
 - **Password rules:** 8–72 characters with at least one letter and one number. No password reset, email verification, or multi-factor authentication is implemented.
@@ -681,7 +698,7 @@ The following checks were run locally against the finished code (Node 24.21.0, n
 - **Dashboard depth:** date-range comparisons, completion trends over time, category breakdowns, productivity streaks, and CSV export.
 - **UX and accessibility:** dark mode, internationalisation and locale-aware date parsing, keyboard shortcuts, optimistic UI updates, and offline support with background sync.
 - **Backend maturity:** OpenAPI/Swagger documentation, structured request logging, health/readiness probes, configurable task limits per user, and a cross-platform dev watcher (or nodemon-style tool) for Linux contributors.
-- **Deployment:** Dockerfiles and Compose setup for client, API, and MongoDB; a managed MongoDB Atlas cluster; reverse proxy with HTTPS; production env templates; CI/CD pipeline; error monitoring and uptime alerts.
+- **Deployment:** Compose setup for local full-stack development; CI/CD pipeline; error monitoring and uptime alerts; automated database backups and restore drills.
 
 ---
 

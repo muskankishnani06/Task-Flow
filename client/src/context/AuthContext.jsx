@@ -5,15 +5,11 @@ import {
   useMemo,
   useState,
 } from 'react';
+
 import { authService } from '../services/authService.js';
 
 export const AuthContext = createContext(null);
 
-/**
- * Owns the authentication state for the whole app.
- * On first load it asks the API who is signed in (the httpOnly cookie is not
- * readable by JavaScript, so /auth/me is the source of truth).
- */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
@@ -26,7 +22,7 @@ export function AuthProvider({ children }) {
         const response = await authService.getMe();
 
         if (isActive) {
-          setUser(response.data.user);
+          setUser(response?.data?.user ?? null);
         }
       } catch {
         if (isActive) {
@@ -46,32 +42,49 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Any private API call that returns 401 means the session is no longer valid.
   useEffect(() => {
     const handleUnauthorized = () => setUser(null);
 
-    window.addEventListener('taskflow:unauthorized', handleUnauthorized);
-    return () =>
-      window.removeEventListener('taskflow:unauthorized', handleUnauthorized);
+    window.addEventListener(
+      'taskflow:unauthorized',
+      handleUnauthorized
+    );
+
+    return () => {
+      window.removeEventListener(
+        'taskflow:unauthorized',
+        handleUnauthorized
+      );
+    };
   }, []);
 
   const login = useCallback(async (credentials) => {
     const response = await authService.login(credentials);
-    const loggedInUser = response.data.user;
+
+    const loggedInUser = response?.data?.user;
+
+    if (!loggedInUser) {
+      throw new Error('Login response does not contain a user.');
+    }
+
     setUser(loggedInUser);
     return loggedInUser;
   }, []);
 
   const register = useCallback(async (payload) => {
     const response = await authService.register(payload);
-    const newUser = response.data.user;
+
+    const newUser = response?.data?.user;
+
+    if (!newUser) {
+      throw new Error('Registration response does not contain a user.');
+    }
+
     setUser(newUser);
     return newUser;
   }, []);
 
   const logout = useCallback(async () => {
-    // If the request fails, keep the user signed in and let the caller show
-    // the error. Only clear local state after the server clears the cookie.
     await authService.logout();
     setUser(null);
   }, []);
@@ -90,8 +103,12 @@ export function AuthProvider({ children }) {
       logout,
       updateUser,
     }),
-    [user, isInitializing, login, register, logout, updateUser],
+    [user, isInitializing, login, register, logout, updateUser]
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }

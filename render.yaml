@@ -1,0 +1,31 @@
+# Render Blueprint for the TaskFlow Express API.
+# In Render: New + -> Blueprint -> connect this repository.
+# Secrets are never stored here: MONGO_URI is entered in the Render dashboard,
+# and Render generates JWT_SECRET. Confirm CLIENT_URL if you use a custom domain.
+services:
+  - type: web
+    name: taskflow-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_URL
+        value: https://task-flow-94b62.web.app,https://task-flow-94b62.firebaseapp.com
+      - key: COOKIE_NAME
+        value: token
+      - key: COOKIE_MAX_AGE_DAYS
+        value: "7"
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: BCRYPT_SALT_ROUNDS
+        value: "12"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
